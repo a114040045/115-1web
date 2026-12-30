@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCQ Studio 日日新作 | 3D 列印設計品牌</title>
+    <!-- 引入 Google Fonts Noto Sans TC 黑體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            black: '#000000',
+                            white: '#FFFFFF',
+                            light: '#F5F5F5',
+                            border: '#E5E5E5',
+                            muted: '#666666',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 全域字體與防橫向捲動 */
+        html, body {
+            font-family: "Noto Sans TC", sans-serif;
+            background-color: #FFFFFF;
+            color: #000000;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 細緻 3D 列印層紋質感背景 */
+        .layer-bg {
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 5px,
+                rgba(0, 0, 0, 0.03) 5px,
+                rgba(0, 0, 0, 0.03) 6px
+            );
+        }
+
+        /* 嚴格的三欄式固定頂部導覽列 */
+        .site-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            z-index: 9999;
+            background-color: #FFFFFF;
+            border-bottom: 1px solid #000000;
+        }
+
+        /* 導覽按鈕高亮底線 */
+        .nav-tab {
+            position: relative;
+            height: 64px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 12px;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            color: #666666;
+            transition: color 0.2s ease;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .nav-tab:hover {
+            color: #000000;
+        }
+        .nav-tab.active {
+            color: #000000;
+            font-weight: 700;
+        }
+        .nav-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: #000000;
+        }
+
+        /* 分頁切換淡入動畫 */
+        .page-section {
+            padding-top: 64px; /* 預留固定導覽列高度 */
+            min-height: calc(100vh - 280px);
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 手風琴展開過渡 */
+        .faq-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+        }
+        .faq-item.open .faq-content {
+            max-height: 300px;
+        }
+        .faq-item.open .faq-icon {
+            transform: rotate(45deg);
+        }
+    </style>
+</head>
+<body class="bg-white text-black antialiased selection:bg-black selection:text-white">
+
+    <!-- =========================================================
+         嚴格三欄式固定頂部導覽列 (無重複購物車、無漢堡選單)
+    ========================================================== -->
+    <header class="site-header">
+        <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+            
+            <!-- 左側：Logo 與品牌名稱 -->
+            <button type="button" onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left shrink-0 cursor-pointer focus:outline-none">
+                <div class="w-9 h-9 bg-black text-white rounded flex items-center justify-center shrink-0">
+                    <!-- 品牌幾何層紋 Logo SVG -->
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="4" width="16" height="16" rx="1"></rect>
+                        <line x1="4" y1="9" x2="20" y2="9"></line>
+                        <line x1="4" y1="14" x2="20" y2="14"></line>
+                    </svg>
+                </div>
+                <div class="leading-tight hidden sm:block">
+                    <div class="text-sm sm:text-base font-black tracking-tight text-black">SCQ Studio</div>
+                    <div class="text-[11px] font-medium tracking-widest text-studio-muted">日日新作</div>
+                </div>
+            </button>
+
+            <!-- 中央：強制常駐顯示三個導覽按鈕 (無 hidden) -->
+            <nav class="flex items-center justify-center gap-2 sm:gap-8 h-full" aria-label="主導覽列">
+                <button type="button" data-nav="home" onclick="navigateTo('home')" class="nav-tab active">
+                    主頁
+                </button>
+                <button type="button" data-nav="products" onclick="navigateTo('products')" class="nav-tab">
+                    商品
+                </button>
+                <button type="button" data-nav="contact" onclick="navigateTo('contact')" class="nav-tab">
+                    聯絡我們
+                </button>
+            </nav>
+
+            <!-- 右側：唯一 1 個購物車按鈕與數量徽章 -->
+            <div class="flex items-center justify-end shrink-0">
+                <button type="button" onclick="openCart()" aria-label="開啟購物車" class="relative p-2.5 rounded hover:bg-studio-light transition-colors cursor-pointer">
+                    <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                        <path d="M3 6h18"/>
+                        <path d="M16 10a4 4 0 0 1-8 0"/>
+                    </svg>
+                    <span id="cart-badge" class="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-black text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         分頁一：主頁 (#page-home)
+    ========================================================== -->
+    <main id="page-home" class="page-section block">
+        <!-- Hero 主視覺 -->
+        <section class="layer-bg border-b border-studio-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="inline-block bg-black text-white text-[11px] font-bold tracking-[0.2em] px-3 py-1.5 rounded-sm">
+                            3D PRINTING STUDIO &nbsp;|&nbsp; TAIWAN
+                        </div>
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15] text-black">
+                            日日新作，<br>以層疊定義生活
+                        </h1>
+                        <p class="text-base sm:text-lg text-studio-muted leading-relaxed max-w-xl">
+                            SCQ Studio 是一間專注於建築幾何與極簡美學的 3D 列印設計工作室。從療癒互動玩具、實用家用器物到空間裝飾擺件，我們以 0.2mm 的精準堆疊，將環保材質轉化為每天都能觸摸到的設計。
+                        </p>
+                    </div>
+                    <!-- 右側：11 層垂直堆疊空心橢圓 3D 層疊幾何線框 SVG -->
+                    <div class="lg:col-span-5 flex justify-center">
+                        <div class="w-full max-w-md bg-white border border-black p-6 sm:p-8 rounded shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+                            <svg viewBox="0 0 280 280" class="w-full h-auto" aria-label="11 層 0.2MM 橢圓線框幾何示意圖">
+                                <!-- 極簡淺灰背景展示框 -->
+                                <rect x="0" y="0" width="280" height="280" fill="#F7F7F7" rx="4"/>
+                                
+                                <!-- 11 個垂直堆疊空心橢圓形線條（fill="none"，stroke-width="2"，#000000 漸層至 #999999） -->
+                                <g fill="none" stroke-width="2">
+                                    <!-- 第 1 層（最頂部，較窄，純黑） -->
+                                    <ellipse cx="140" cy="60"  rx="36" ry="11" stroke="#000000"/>
+                                    <!-- 第 2 層 -->
+                                    <ellipse cx="140" cy="76"  rx="48" ry="13" stroke="#111111"/>
+                                    <!-- 第 3 層 -->
+                                    <ellipse cx="140" cy="92"  rx="59" ry="15" stroke="#222222"/>
+                                    <!-- 第 4 層 -->
+                                    <ellipse cx="140" cy="108" rx="68" ry="16" stroke="#333333"/>
+                                    <!-- 第 5 層 -->
+                                    <ellipse cx="140" cy="124" rx="74" ry="17" stroke="#444444"/>
+                                    <!-- 第 6 層（中間最寬，飽滿立體弧線，中灰） -->
+                                    <ellipse cx="140" cy="140" rx="77" ry="17" stroke="#555555"/>
+                                    <!-- 第 7 層 -->
+                                    <ellipse cx="140" cy="156" rx="74" ry="17" stroke="#636363"/>
+                                    <!-- 第 8 層 -->
+                                    <ellipse cx="140" cy="172" rx="68" ry="16" stroke="#717171"/>
+                                    <!-- 第 9 層 -->
+                                    <ellipse cx="140" cy="188" rx="59" ry="15" stroke="#7F7F7F"/>
+                                    <!-- 第 10 層 -->
+                                    <ellipse cx="140" cy="204" rx="48" ry="13" stroke="#8C8C8C"/>
+                                    <!-- 第 11 層（最底部，較窄，淺灰） -->
+                                    <ellipse cx="140" cy="220" rx="36" ry="11" stroke="#999999"/>
+                                </g>
+
+                                <!-- 右下角極簡規格小標籤 -->
+                                <text x="262" y="264" fill="#666666" font-size="9" font-weight="700" text-anchor="end" letter-spacing="1.8">0.2MM LAYER</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 品牌理念與數據卡片 -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+            <div class="mb-10 max-w-2xl">
+                <h2 class="text-xs font-bold tracking-[0.2em] text-studio-muted uppercase mb-2">ABOUT SCQ STUDIO</h2>
+                <h3 class="text-2xl sm:text-3xl font-black tracking-tight">保留層疊痕跡的誠實設計</h3>
+                <p class="mt-3 text-sm sm:text-base text-studio-muted leading-relaxed">
+                    我們不刻意掩蓋 3D 列印的紋理，反而透過精準的參數調校，讓每一條層紋都成為光影流動的載體。
+                </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-studio-light border border-studio-border rounded p-6 sm:p-8">
+                    <div class="text-3xl sm:text-4xl font-black tracking-tight text-black">0.2mm</div>
+                    <div class="mt-2 text-sm font-bold tracking-wider text-black">層高精準度</div>
+                    <p class="mt-2 text-xs sm:text-sm text-studio-muted leading-relaxed">平衡結構強度與細膩手感，呈現建築感十足的均勻橫紋。</p>
+                </div>
+                <div class="bg-studio-light border border-studio-border rounded p-6 sm:p-8">
+                    <div class="text-3xl sm:text-4xl font-black tracking-tight text-black">100%</div>
+                    <div class="mt-2 text-sm font-bold tracking-wider text-black">環保植物性 PLA</div>
+                    <p class="mt-2 text-xs sm:text-sm text-studio-muted leading-relaxed">嚴選玉米澱粉提煉耗材與無毒消光色粉，居家擺放安心無異味。</p>
+                </div>
+                <div class="bg-studio-light border border-studio-border rounded p-6 sm:p-8">
+                    <div class="text-3xl sm:text-4xl font-black tracking-tight text-black">3–5 日</div>
+                    <div class="mt-2 text-sm font-bold tracking-wider text-black">接單現印出貨</div>
+                    <p class="mt-2 text-xs sm:text-sm text-studio-muted leading-relaxed">降低多餘庫存浪費，每件商品下單後於新北板橋工作室逐件製作質檢。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 精選商品預覽（4款） -->
+        <section class="bg-studio-light border-y border-studio-border py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                    <div>
+                        <h2 class="text-xs font-bold tracking-[0.2em] text-studio-muted uppercase mb-2">FEATURED</h2>
+                        <h3 class="text-2xl sm:text-3xl font-black tracking-tight">精選作品</h3>
+                    </div>
+                    <button type="button" onclick="navigateTo('products')" class="inline-flex items-center text-sm font-bold text-black border-b-2 border-black pb-1 hover:text-studio-muted hover:border-studio-muted transition-colors self-start sm:self-auto cursor-pointer">
+                        瀏覽全部商品 →
+                    </button>
+                </div>
+                <div id="featured-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- 由 JavaScript 動態渲染 3 款精選商品 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 客製化 CTA 區塊 -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+            <div class="bg-black text-white rounded p-8 sm:p-12 lg:p-16 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+                <div class="max-w-2xl space-y-3">
+                    <div class="text-xs font-bold tracking-[0.2em] text-neutral-400">CUSTOM PROJECT</div>
+                    <h2 class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight">有專屬的尺寸或聯名想法嗎？</h2>
+                    <p class="text-sm sm:text-base text-neutral-300 leading-relaxed">
+                        我們提供小量客製打樣、品牌禮贈品設計與特殊色耗材印製服務，歡迎留下您的需求與我們聯繫。
+                    </p>
+                </div>
+                <button type="button" onclick="navigateTo('contact')" class="px-8 py-4 bg-white text-black text-sm font-bold tracking-wider rounded hover:bg-neutral-200 transition-colors shrink-0 cursor-pointer">
+                    前往聯絡我們 →
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================================
+         分頁二：商品 (#page-products)
+    ========================================================== -->
+    <main id="page-products" class="page-section hidden">
+        <!-- 獨立標題區 -->
+        <section class="layer-bg border-b border-studio-border py-12 sm:py-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h1 class="text-xs font-bold tracking-[0.2em] text-studio-muted uppercase mb-2">ALL PRODUCTS</h1>
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight">商品總覽</h2>
+                    <p id="product-count" class="text-sm font-medium text-studio-muted">共顯示 3 件商品</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 分類篩選列 + 3 款商品網格 -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 mb-10" id="category-filters">
+                <button type="button" data-cat="全部" onclick="filterProducts('全部')" class="cat-btn px-5 py-2.5 text-sm font-bold rounded border border-black bg-black text-white cursor-pointer transition-colors">全部</button>
+                <button type="button" data-cat="玩具" onclick="filterProducts('玩具')" class="cat-btn px-5 py-2.5 text-sm font-bold rounded border border-studio-border bg-white text-black hover:border-black cursor-pointer transition-colors">玩具</button>
+                <button type="button" data-cat="裝飾" onclick="filterProducts('裝飾')" class="cat-btn px-5 py-2.5 text-sm font-bold rounded border border-studio-border bg-white text-black hover:border-black cursor-pointer transition-colors">裝飾</button>
+            </div>
+
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 由 JavaScript 動態渲染商品卡片 -->
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================================
+         分頁三：聯絡我們 (#page-contact)
+    ========================================================== -->
+    <main id="page-contact" class="page-section hidden">
+        <!-- 獨立標題區 -->
+        <section class="layer-bg border-b border-studio-border py-12 sm:py-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h1 class="text-xs font-bold tracking-[0.2em] text-studio-muted uppercase mb-2">CONTACT & FAQ</h1>
+                <h2 class="text-3xl sm:text-4xl font-black tracking-tight">聯絡我們</h2>
+                <p class="mt-3 text-sm sm:text-base text-studio-muted max-w-2xl">
+                    無論是商品諮詢、客製化專案討論或售後服務，歡迎透過以下方式與 SCQ Studio 聯繫。
+                </p>
+            </div>
+        </section>
+
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+                <!-- 左側：聯絡資訊卡片 -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-studio-light border border-studio-border rounded p-6 sm:p-8 space-y-6">
+                        <h3 class="text-lg font-black tracking-tight border-b border-studio-border pb-3">工作室資訊</h3>
+                        
+                        <div>
+                            <div class="text-xs font-bold tracking-wider text-studio-muted uppercase mb-1">Email 電子信箱</div>
+                            <a href="mailto:scq20260906@gmail.com" class="text-base font-bold text-black underline underline-offset-4 hover:text-studio-muted transition-colors break-all">
+                                scq20260906@gmail.com
+                            </a>
+                        </div>
+
+                        <div>
+                            <div class="text-xs font-bold tracking-wider text-studio-muted uppercase mb-1">Instagram 官方帳號</div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="text-base font-bold text-black">@scq_studio.rrxz</span>
+                                <button type="button" onclick="copyIG(this)" class="px-3 py-1 text-xs font-bold bg-black text-white rounded hover:bg-neutral-800 transition-colors cursor-pointer">
+                                    複製帳號
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="text-xs font-bold tracking-wider text-studio-muted uppercase mb-1">工作室地址</div>
+                            <p class="text-base font-bold text-black">新北市板橋區</p>
+                            <p class="text-xs text-studio-muted mt-1">（採預約制，無開放現場零售）</p>
+                        </div>
+                    </div>
+
+                    <!-- 手風琴 FAQ -->
+                    <div class="border border-studio-border rounded overflow-hidden">
+                        <div class="bg-black text-white px-6 py-4 text-sm font-bold tracking-wider">常見問題 FAQ</div>
+                        <div class="divide-y divide-studio-border bg-white">
+                            <div class="faq-item">
+                                <button type="button" onclick="toggleFaq(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm hover:bg-studio-light transition-colors cursor-pointer">
+                                    <span>3D 列印商品的表面會有紋路嗎？</span>
+                                    <span class="faq-icon text-xl leading-none transition-transform duration-200">+</span>
+                                </button>
+                                <div class="faq-content px-6 text-sm text-studio-muted leading-relaxed">
+                                    <p class="pb-4">會的。我們採用 0.2mm 層高精準列印，細緻均勻的橫向層紋正是 3D 列印最獨特的工藝質感，非瑕疵品。</p>
+                                </div>
+                            </div>
+                            <div class="faq-item">
+                                <button type="button" onclick="toggleFaq(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm hover:bg-studio-light transition-colors cursor-pointer">
+                                    <span>下單後多久可以收到商品？</span>
+                                    <span class="faq-icon text-xl leading-none transition-transform duration-200">+</span>
+                                </button>
+                                <div class="faq-content px-6 text-sm text-studio-muted leading-relaxed">
+                                    <p class="pb-4">全站採接單現印製作，工作天數約 3–5 個工作日，寄出後超商取貨或宅配約 2–3 天送達。</p>
+                                </div>
+                            </div>
+                            <div class="faq-item">
+                                <button type="button" onclick="toggleFaq(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm hover:bg-studio-light transition-colors cursor-pointer">
+                                    <span>環保 PLA 材質耐熱與清潔方式為何？</span>
+                                    <span class="faq-icon text-xl leading-none transition-transform duration-200">+</span>
+                                </button>
+                                <div class="faq-content px-6 text-sm text-studio-muted leading-relaxed">
+                                    <p class="pb-4">請以微濕軟布擦拭或冷水沖洗即可，避免置於陽光直射車內或超過 55°C 的高溫環境，以防變形。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：即時驗證的客製化諮詢表單 -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white border border-black rounded p-6 sm:p-10 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+                        <h3 class="text-xl font-black tracking-tight mb-2">客製化諮詢表單</h3>
+                        <p class="text-sm text-studio-muted mb-6">填寫以下資訊，我們將於 1–2 個工作日內透過 Email 回覆您。</p>
+
+                        <form id="contact-form" novalidate class="space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                <div>
+                                    <label for="c-name" class="block text-xs font-bold tracking-wider mb-1.5">姓名 / 稱呼 *</label>
+                                    <input type="text" id="c-name" placeholder="例如：林小姐" class="w-full px-4 py-3 text-sm border border-studio-border rounded focus:outline-none focus:border-black transition-colors">
+                                    <p id="err-name" class="hidden text-xs text-red-600 mt-1">請輸入您的姓名</p>
+                                </div>
+                                <div>
+                                    <label for="c-email" class="block text-xs font-bold tracking-wider mb-1.5">電子信箱 *</label>
+                                    <input type="email" id="c-email" placeholder="example@mail.com" class="w-full px-4 py-3 text-sm border border-studio-border rounded focus:outline-none focus:border-black transition-colors">
+                                    <p id="err-email" class="hidden text-xs text-red-600 mt-1">請輸入有效的 Email 格式</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="c-topic" class="block text-xs font-bold tracking-wider mb-1.5">諮詢主題</label>
+                                <select id="c-topic" class="w-full px-4 py-3 text-sm border border-studio-border rounded bg-white focus:outline-none focus:border-black transition-colors">
+                                    <option value="商品規格與購買諮詢">商品規格與購買諮詢</option>
+                                    <option value="客製尺寸與顏色訂製">客製尺寸與顏色訂製</option>
+                                    <option value="企業禮贈品 / 異業聯名">企業禮贈品 / 異業聯名</option>
+                                    <option value="售後服務與其他">售後服務與其他</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="c-message" class="block text-xs font-bold tracking-wider mb-1.5">需求說明 *</label>
+                                <textarea id="c-message" rows="5" placeholder="請簡述您的想法、預計數量或尺寸需求..." class="w-full px-4 py-3 text-sm border border-studio-border rounded focus:outline-none focus:border-black transition-colors resize-y"></textarea>
+                                <p id="err-message" class="hidden text-xs text-red-600 mt-1">請輸入至少 10 個字的需求說明</p>
+                            </div>
+
+                            <button type="submit" class="w-full py-3.5 bg-black text-white text-sm font-bold tracking-wider rounded hover:bg-neutral-800 transition-colors cursor-pointer">
+                                送出諮詢訊息
+                            </button>
+
+                            <div id="form-success" class="hidden p-4 bg-studio-light border border-black rounded text-sm font-bold text-black">
+                                已收到您的訊息！我們將盡快透過 Email 與您聯繫。
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================================
+         全站 Footer 頁尾
+    ========================================================== -->
+    <footer class="bg-black text-white border-t border-black mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="text-lg font-black tracking-tight">SCQ Studio 日日新作</div>
+                    <p class="mt-2 text-xs text-neutral-400 leading-relaxed max-w-xs">
+                        以 0.2mm 層疊美學打造的極簡 3D 列印設計品牌。讓幾何結構融入日常，每日創造新秩序。
+                    </p>
+                </div>
+                <div>
+                    <div class="text-xs font-bold tracking-[0.2em] text-neutral-400 mb-3">快速導覽</div>
+                    <div class="flex flex-col items-start gap-2 text-sm">
+                        <button type="button" onclick="navigateTo('home')" class="hover:underline cursor-pointer">主頁</button>
+                        <button type="button" onclick="navigateTo('products')" class="hover:underline cursor-pointer">商品</button>
+                        <button type="button" onclick="navigateTo('contact')" class="hover:underline cursor-pointer">聯絡我們</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs font-bold tracking-[0.2em] text-neutral-400 mb-3">聯絡資訊</div>
+                    <div class="space-y-2 text-sm text-neutral-300">
+                        <p>Email：<a href="mailto:scq20260906@gmail.com" class="text-white underline underline-offset-2">scq20260906@gmail.com</a></p>
+                        <p>IG：@scq_studio.rrxz</p>
+                        <p>地址：新北市板橋區</p>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-10 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500">
+                <p>© 2026 SCQ Studio 日日新作. All rights reserved.</p>
+                <p>極簡幾何 3D 列印設計｜台灣新北板橋</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         商品詳情燈箱 (預設 hidden + pointer-events-none)
+    ========================================================== -->
+    <div id="product-modal" class="fixed inset-0 z-[10000] hidden pointer-events-none items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded border border-black shadow-2xl grid grid-cols-1 md:grid-cols-2 relative pointer-events-auto">
+            <button type="button" onclick="closeModal()" aria-label="關閉視窗" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white border border-black flex items-center justify-center text-black hover:bg-black hover:text-white transition-colors cursor-pointer">
+                ✕
+            </button>
+            <div id="modal-svg" class="bg-studio-light p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-studio-border">
+                <!-- SVG -->
+            </div>
+            <div class="p-6 sm:p-8 flex flex-col justify-between gap-5">
+                <div>
+                    <div id="modal-cat" class="inline-block text-[11px] font-bold tracking-widest uppercase bg-black text-white px-2.5 py-1 rounded-sm mb-3">分類</div>
+                    <h3 id="modal-name" class="text-2xl font-black tracking-tight text-black">商品名稱</h3>
+                    <div id="modal-price" class="text-xl font-bold text-black mt-2">NT$0</div>
+                    <p id="modal-desc" class="text-sm text-studio-muted leading-relaxed mt-4"></p>
+                    <div class="mt-4 pt-4 border-t border-studio-border space-y-1.5 text-xs text-studio-muted">
+                        <p><strong class="text-black">尺寸：</strong><span id="modal-dims"></span></p>
+                        <p><strong class="text-black">材質：</strong><span id="modal-material"></span></p>
+                    </div>
+
+                    <!-- 顏色選擇 -->
+                    <div class="mt-5">
+                        <div class="text-xs font-bold mb-2">選擇顏色：<span id="modal-color-label" class="font-normal text-studio-muted">消光黑</span></div>
+                        <div class="flex items-center gap-2 flex-wrap" id="modal-colors">
+                            <!-- 由 JavaScript 依商品動態渲染顏色選項 -->
+                        </div>
+                    </div>
+
+                    <!-- 數量選擇 -->
+                    <div class="mt-5 flex items-center gap-3">
+                        <span class="text-xs font-bold">數量：</span>
+                        <div class="inline-flex items-center border border-black rounded">
+                            <button type="button" onclick="changeModalQty(-1)" class="w-8 h-8 flex items-center justify-center font-bold hover:bg-studio-light cursor-pointer">-</button>
+                            <span id="modal-qty" class="w-10 text-center text-sm font-bold">1</span>
+                            <button type="button" onclick="changeModalQty(1)" class="w-8 h-8 flex items-center justify-center font-bold hover:bg-studio-light cursor-pointer">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" onclick="addFromModal(false)" class="py-3 bg-white text-black border border-black text-xs sm:text-sm font-bold rounded hover:bg-studio-light transition-colors cursor-pointer">
+                        加入購物車
+                    </button>
+                    <button type="button" onclick="addFromModal(true)" class="py-3 bg-black text-white text-xs sm:text-sm font-bold rounded hover:bg-neutral-800 transition-colors cursor-pointer">
+                        立即購買
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         共用購物車抽屜 (預設 hidden + pointer-events-none)
+    ========================================================== -->
+    <div id="cart-drawer" class="fixed inset-0 z-[10001] hidden pointer-events-none justify-end bg-black/50 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-white h-full flex flex-col border-l border-black shadow-2xl pointer-events-auto">
+            <!-- 標題列 -->
+            <div class="px-6 py-5 border-b border-black flex items-center justify-between">
+                <h3 class="text-lg font-black tracking-tight">購物車</h3>
+                <button type="button" onclick="closeCart()" aria-label="關閉購物車" class="w-8 h-8 rounded hover:bg-studio-light flex items-center justify-center font-bold cursor-pointer">✕</button>
+            </div>
+
+            <!-- 免運進度條 -->
+            <div class="px-6 py-3 bg-studio-light border-b border-studio-border">
+                <p id="free-ship-text" class="text-xs font-bold text-black mb-1.5">滿 NT$2,000 免運費</p>
+                <div class="w-full h-1.5 bg-neutral-300 rounded-full overflow-hidden">
+                    <div id="free-ship-bar" class="h-full bg-black transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 商品清單 -->
+            <div id="cart-items" class="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+                <!-- 由 JS 渲染 -->
+            </div>
+
+            <!-- 底部結帳區 -->
+            <div class="px-6 py-5 border-t border-black bg-white space-y-4">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-studio-muted font-medium">商品小計</span>
+                    <span id="cart-subtotal" class="text-lg font-black">NT$0</span>
+                </div>
+                <button type="button" id="checkout-btn" onclick="checkout()" class="w-full py-3.5 bg-black text-white text-sm font-bold tracking-wider rounded hover:bg-neutral-800 transition-colors cursor-pointer">
+                    前往模擬結帳
+                </button>
+                <div id="checkout-result" class="hidden p-3 bg-studio-light border border-black rounded text-xs leading-relaxed"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JavaScript 邏輯（純 JS 分頁切換 + 商品資料 + 互動功能）
+    ========================================================== -->
+    <script>
+        // 3 款 3D 列印商品資料（玩具 2、裝飾 1）
+        const productsData = [
+            {
+                id: 't_new1',
+                name: '黑色咆哮怪獸公仔',
+                category: '玩具',
+                price: 390,
+                featured: true,
+                dims: 'W90 × D180 × H140 mm',
+                material: 'PLA+（0.2mm 層高）',
+                colors: ['消光黑', '陶瓷白', '水泥灰'],
+                image: 'IMG_7074.jpg',
+                desc: '細膩還原背鰭與肌理細節的咆哮怪獸 3D 列印公仔，層紋紮實、站立穩固，適合作為桌面擺飾或收藏玩具。'
+            },
+            {
+                id: 't_new2',
+                name: '金屬紅骨架恐龍模型',
+                category: '玩具',
+                price: 290,
+                featured: true,
+                dims: 'W75 × D145 × H115 mm',
+                material: '絲綢 PLA（0.2mm 層高）',
+                colors: ['金屬紅', '消光黑', '陶瓷白'],
+                image: 'IMG_7079.jpg',
+                desc: '帶有絲綢金屬光澤的骨架暴龍造型 3D 列印模型，一體成形結構立體生動，是極具視覺張力的質感玩具。'
+            },
+            {
+                id: 'd_new1',
+                name: '聖誕小狗吊飾裝飾組（6入）',
+                category: '裝飾',
+                price: 180,
+                featured: true,
+                dims: '單件約 55–70 mm（厚度 3 mm）',
+                material: '環保多色 PLA（0.2mm 層高）',
+                colors: ['聖誕紅白配色'],
+                image: '11zon_IMG_8118.jpg',
+                desc: '一組 6 款不同姿勢的聖誕節慶小狗 3D 列印平面裝飾，搭配紅綠經典配色，可作為節慶掛飾、桌面小擺設或禮物點綴。'
+            }
+        ];
+
+        // 狀態管理
+        let cart = [];
+        let activeProduct = null;
+        let selectedColor = '消光黑';
+        let modalQty = 1;
+
+        // 純 JavaScript 多頁切換（無 Hash 路由）
+        window.navigateTo = function(pageId) {
+            const pages = ['home', 'products', 'contact'];
+            pages.forEach(p => {
+                const section = document.getElementById('page-' + p);
+                if (section) {
+                    if (p === pageId) {
+                        section.classList.remove('hidden');
+                        section.classList.add('block');
+                    } else {
+                        section.classList.add('hidden');
+                        section.classList.remove('block');
+                    }
+                }
+            });
+
+            // 更新導覽列高亮狀態
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                if (btn.dataset.nav === pageId) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // 切換分頁後自動捲動至頂部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // 產生商品卡片 HTML（支援實拍圖片與幾何 SVG）
+        function createProductCard(item) {
+            const mediaContent = item.image
+                ? `<div class="bg-studio-light aspect-[4/3] w-full overflow-hidden border-b border-studio-border">
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null;this.src='https://placehold.co/600x450/F5F5F5/000000?text=${encodeURIComponent(item.name)}';">
+                   </div>`
+                : `<div class="bg-studio-light aspect-[4/3] w-full p-6 flex items-center justify-center border-b border-studio-border group-hover:bg-neutral-100 transition-colors">
+                        <div class="transform group-hover:scale-105 transition-transform duration-300">
+                            ${item.svg}
+                        </div>
+                   </div>`;
+
+            return `
+                <article onclick="openModal('${item.id}')" class="group bg-white border border-studio-border rounded overflow-hidden hover:border-black transition-all cursor-pointer flex flex-col">
+                    ${mediaContent}
+                    <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-[11px] font-bold tracking-widest text-studio-muted mb-1">${item.category}</div>
+                            <h4 class="text-base font-bold text-black group-hover:underline underline-offset-4">${item.name}</h4>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-studio-border">
+                            <span class="text-base font-black text-black">NT$${item.price.toLocaleString()}</span>
+                            <span class="text-xs font-bold text-black">查看詳情 →</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // 渲染首頁精選與商品頁清單
+        function renderFeatured() {
+            const container = document.getElementById('featured-grid');
+            const featured = productsData.filter(p => p.featured);
+            container.innerHTML = featured.map(createProductCard).join('');
+        }
+
+        window.filterProducts = function(category) {
+            // 更新篩選按鈕樣式
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = 'cat-btn px-5 py-2.5 text-sm font-bold rounded border border-black bg-black text-white cursor-pointer transition-colors';
+                } else {
+                    btn.className = 'cat-btn px-5 py-2.5 text-sm font-bold rounded border border-studio-border bg-white text-black hover:border-black cursor-pointer transition-colors';
+                }
+            });
+
+            const list = category === '全部' ? productsData : productsData.filter(p => p.category === category);
+            document.getElementById('products-grid').innerHTML = list.map(createProductCard).join('');
+            document.getElementById('product-count').textContent = `共顯示 ${list.length} 件商品`;
+        };
+
+        // 商品詳情燈箱操作
+        window.openModal = function(id) {
+            const item = productsData.find(p => p.id === id);
+            if (!item) return;
+            activeProduct = item;
+            const availableColors = item.colors || ['消光黑', '陶瓷白', '水泥灰'];
+            selectedColor = availableColors[0];
+            modalQty = 1;
+
+            const modalMedia = document.getElementById('modal-svg');
+            if (item.image) {
+                modalMedia.className = 'bg-studio-light flex items-center justify-center border-b md:border-b-0 md:border-r border-studio-border overflow-hidden';
+                modalMedia.innerHTML = `<img src="${item.image}" alt="${item.name}" class="w-full h-full max-h-[420px] object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x600/F5F5F5/000000?text=${encodeURIComponent(item.name)}';">`;
+            } else {
+                modalMedia.className = 'bg-studio-light p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-studio-border';
+                modalMedia.innerHTML = item.svg;
+            }
+
+            document.getElementById('modal-cat').textContent = item.category;
+            document.getElementById('modal-name').textContent = item.name;
+            document.getElementById('modal-price').textContent = `NT$${item.price.toLocaleString()}`;
+            document.getElementById('modal-desc').textContent = item.desc;
+            document.getElementById('modal-dims').textContent = item.dims;
+            document.getElementById('modal-material').textContent = item.material;
+            document.getElementById('modal-qty').textContent = '1';
+
+            // 動態產生該商品的顏色選項按鈕
+            const colorsContainer = document.getElementById('modal-colors');
+            colorsContainer.innerHTML = availableColors.map(color => `
+                <button type="button" onclick="selectColor('${color}')" class="color-opt px-3 py-1.5 text-xs font-bold border border-studio-border bg-white text-black rounded cursor-pointer">${color}</button>
+            `).join('');
+            selectColor(selectedColor);
+
+            const modal = document.getElementById('product-modal');
+            modal.classList.remove('hidden', 'pointer-events-none');
+            modal.classList.add('flex');
+        };
+
+        window.closeModal = function() {
+            const modal = document.getElementById('product-modal');
+            modal.classList.add('hidden', 'pointer-events-none');
+            modal.classList.remove('flex');
+        };
+
+        window.selectColor = function(color) {
+            selectedColor = color;
+            document.getElementById('modal-color-label').textContent = color;
+            document.querySelectorAll('.color-opt').forEach(btn => {
+                if (btn.textContent.trim() === color) {
+                    btn.className = 'color-opt px-3 py-1.5 text-xs font-bold border border-black bg-black text-white rounded cursor-pointer';
+                } else {
+                    btn.className = 'color-opt px-3 py-1.5 text-xs font-bold border border-studio-border bg-white text-black rounded cursor-pointer';
+                }
+            });
+        };
+
+        window.changeModalQty = function(delta) {
+            modalQty = Math.max(1, modalQty + delta);
+            document.getElementById('modal-qty').textContent = modalQty;
+        };
+
+        window.addFromModal = function(goCheckout) {
+            if (!activeProduct) return;
+            const key = `${activeProduct.id}_${selectedColor}`;
+            const existing = cart.find(c => c.key === key);
+            if (existing) {
+                existing.qty += modalQty;
+            } else {
+                cart.push({
+                    key,
+                    id: activeProduct.id,
+                    name: activeProduct.name,
+                    price: activeProduct.price,
+                    color: selectedColor,
+                    qty: modalQty
+                });
+            }
+            updateCartUI();
+            closeModal();
+            if (goCheckout) {
+                openCart();
+            }
+        };
+
+        // 購物車抽屜操作
+        window.openCart = function() {
+            const drawer = document.getElementById('cart-drawer');
+            drawer.classList.remove('hidden', 'pointer-events-none');
+            drawer.classList.add('flex');
+        };
+
+        window.closeCart = function() {
+            const drawer = document.getElementById('cart-drawer');
+            drawer.classList.add('hidden', 'pointer-events-none');
+            drawer.classList.remove('flex');
+        };
+
+        window.updateCartQty = function(key, delta) {
+            const item = cart.find(c => c.key === key);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                cart = cart.filter(c => c.key !== key);
+            }
+            updateCartUI();
+        };
+
+        window.removeCartItem = function(key) {
+            cart = cart.filter(c => c.key !== key);
+            updateCartUI();
+        };
+
+        function updateCartUI() {
+            const totalQty = cart.reduce((sum, i) => sum + i.qty, 0);
+            const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+            document.getElementById('cart-badge').textContent = totalQty;
+            document.getElementById('cart-subtotal').textContent = `NT$${subtotal.toLocaleString()}`;
+
+            // 免運進度條（門檻 NT$2,000）
+            const threshold = 2000;
+            const percent = Math.min(100, (subtotal / threshold) * 100);
+            document.getElementById('free-ship-bar').style.width = percent + '%';
+            const shipText = document.getElementById('free-ship-text');
+            if (subtotal >= threshold) {
+                shipText.textContent = '已達免運門檻，享免運優惠！';
+            } else {
+                shipText.textContent = `再差 NT$${(threshold - subtotal).toLocaleString()} 即可享免運優惠`;
+            }
+
+            const container = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-12 text-studio-muted">
+                        <p class="text-sm font-bold mb-4">目前購物車是空的</p>
+                        <button type="button" onclick="closeCart(); navigateTo('products');" class="px-5 py-2.5 bg-black text-white text-xs font-bold rounded cursor-pointer">
+                            去逛逛商品
+                        </button>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = cart.map(item => `
+                    <div class="flex items-start justify-between gap-4 pb-4 border-b border-studio-border">
+                        <div>
+                            <div class="text-sm font-bold text-black">${item.name}</div>
+                            <div class="text-xs text-studio-muted mt-0.5">顏色：${item.color}</div>
+                            <div class="text-xs font-bold text-black mt-1">NT$${item.price.toLocaleString()}</div>
+                        </div>
+                        <div class="flex flex-col items-end gap-2">
+                            <div class="inline-flex items-center border border-studio-border rounded">
+                                <button type="button" onclick="updateCartQty('${item.key}', -1)" class="w-7 h-7 flex items-center justify-center text-xs font-bold hover:bg-studio-light cursor-pointer">-</button>
+                                <span class="w-7 text-center text-xs font-bold">${item.qty}</span>
+                                <button type="button" onclick="updateCartQty('${item.key}', 1)" class="w-7 h-7 flex items-center justify-center text-xs font-bold hover:bg-studio-light cursor-pointer">+</button>
+                            </div>
+                            <button type="button" onclick="removeCartItem('${item.key}')" class="text-[11px] text-studio-muted hover:text-black underline cursor-pointer">移除</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 模擬結帳並產生訂單編號
+        window.checkout = function() {
+            const resultBox = document.getElementById('checkout-result');
+            if (cart.length === 0) {
+                resultBox.classList.remove('hidden');
+                resultBox.textContent = '購物車內尚無商品，請先加入商品後再結帳。';
+                return;
+            }
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const orderNo = `SCQ-2026${randomNum}`;
+            resultBox.classList.remove('hidden');
+            resultBox.innerHTML = `<strong>模擬結帳成功！</strong><br>訂單編號：${orderNo}<br>感謝您的支持，我們將於 3–5 個工作日內為您現印出貨。`;
+            cart = [];
+            updateCartUI();
+        };
+
+        // 一鍵複製 IG 帳號（使用 execCommand 確保 iFrame 環境相容）
+        window.copyIG = function(btn) {
+            const temp = document.createElement('input');
+            temp.value = '@scq_studio.rrxz';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                btn.textContent = '已複製！';
+                setTimeout(() => { btn.textContent = '複製帳號'; }, 2000);
+            } catch (e) {
+                btn.textContent = '請手動複製';
+            }
+            document.body.removeChild(temp);
+        };
+
+        // 手風琴 FAQ 切換
+        window.toggleFaq = function(btn) {
+            const item = btn.closest('.faq-item');
+            item.classList.toggle('open');
+        };
+
+        // 表單即時驗證
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('c-name').value.trim();
+            const email = document.getElementById('c-email').value.trim();
+            const message = document.getElementById('c-message').value.trim();
+            const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+            let valid = true;
+            document.getElementById('err-name').classList.toggle('hidden', name.length > 0);
+            if (!name) valid = false;
+
+            document.getElementById('err-email').classList.toggle('hidden', emailOk);
+            if (!emailOk) valid = false;
+
+            document.getElementById('err-message').classList.toggle('hidden', message.length >= 10);
+            if (message.length < 10) valid = false;
+
+            const successBox = document.getElementById('form-success');
+            if (valid) {
+                successBox.classList.remove('hidden');
+                this.reset();
+            } else {
+                successBox.classList.add('hidden');
+            }
+        });
+
+        // 初始化頁面
+        renderFeatured();
+        filterProducts('全部');
+        updateCartUI();
+    </script>
+</body>
+</html>
